@@ -1,12 +1,14 @@
 # RepoPort
 
-**Find Git filenames that may cause problems across operating systems.**
+**Filenames that work on Linux can cause checkout problems on Windows or macOS.**
 
-RepoPort is a small, read-only CLI for checking tracked repository paths for case collisions, Unicode normalization conflicts, and Windows-incompatible names. It works directly from Git's index, making it useful before sharing a repository across Windows, macOS, and Linux.
+RepoPort is a small, read-only Python CLI for local development and CI. It checks paths in Git's index for case collisions, Unicode normalization conflicts, and Windows-incompatible names.
+
+See the [example with `assets/Logo.svg`, `assets/logo.svg`, and `docs/NUL.txt`](#example-linux-to-windows-and-macos).
 
 Requires Python 3.11+ and Git on PATH. No additional Python packages are needed at runtime.
 
-[Quick start](#60-second-quick-start) · [Cross-platform example](#example-linux-to-windows-and-macos) · [GitHub Actions](#github-actions)
+[Quick start](#60-second-quick-start) · [GitHub Actions](#github-actions)
 
 ## 60-second quick start
 
