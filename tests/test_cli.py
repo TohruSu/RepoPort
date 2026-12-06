@@ -8,8 +8,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from repoport.cli import main
-from repoport.git import GitError, tracked_paths
+from git_repoport.cli import main
+from git_repoport.git import GitError, tracked_paths
 
 
 class GitErrorTests(unittest.TestCase):
@@ -19,7 +19,7 @@ class GitErrorTests(unittest.TestCase):
             (PermissionError("access denied"), "Could not run Git"),
         ]:
             with self.subTest(error=error), patch(
-                "repoport.git.subprocess.run", side_effect=error,
+                "git_repoport.git.subprocess.run", side_effect=error,
             ), redirect_stdout(io.StringIO()) as stdout, redirect_stderr(io.StringIO()) as stderr:
                 self.assertEqual(main(["check"]), 2)
                 self.assertEqual(stdout.getvalue(), "")
@@ -31,7 +31,7 @@ class GitErrorTests(unittest.TestCase):
             (b"truncated.txt", "incomplete NUL-delimited"),
         ]:
             with self.subTest(data=data), patch(
-                "repoport.git._git", side_effect=[b"true\n", data],
+                "git_repoport.git._git", side_effect=[b"true\n", data],
             ):
                 with self.assertRaisesRegex(GitError, message):
                     tracked_paths()
@@ -73,7 +73,7 @@ class RepositoryTests(unittest.TestCase):
 
     def cli(self, *arguments, cwd=None):
         return subprocess.run(
-            [sys.executable, "-m", "repoport", *arguments],
+            [sys.executable, "-m", "git_repoport", *arguments],
             cwd=cwd or self.root, env=self.environment,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
         )
@@ -81,7 +81,7 @@ class RepositoryTests(unittest.TestCase):
     def test_empty_and_clean_repositories_and_default_path(self):
         empty = self.cli("check", cwd=self.repo)
         self.assertEqual((empty.returncode, empty.stdout, empty.stderr), (
-            0, b"repoport: 0 tracked path(s), 0 finding(s).\n".replace(b"\n", os.linesep.encode()), b"",
+            0, b"git-repoport: 0 tracked path(s), 0 finding(s).\n".replace(b"\n", os.linesep.encode()), b"",
         ))
         self.add_index_paths("src/main.py", "docs/read me.md", "caf\u00e9.txt")
         result = self.cli("check", str(self.repo))
@@ -225,7 +225,7 @@ class RepositoryTests(unittest.TestCase):
                 result = self.cli("check", str(path))
                 self.assertEqual(result.returncode, 2)
                 self.assertEqual(result.stdout, b"")
-                self.assertIn(b"repoport: error:", result.stderr)
+                self.assertIn(b"git-repoport: error:", result.stderr)
                 self.assertNotIn(b"Traceback", result.stderr)
 
     def test_bare_repository_is_an_error(self):

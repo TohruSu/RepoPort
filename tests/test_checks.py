@@ -1,6 +1,6 @@
 import unittest
 
-from repoport.checks import check_paths
+from git_repoport.checks import check_paths
 
 
 class CheckPathsTests(unittest.TestCase):
