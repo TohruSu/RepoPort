@@ -12,7 +12,7 @@ See the [example with `assets/Logo.svg`, `assets/logo.svg`, and `docs/NUL.txt`](
 
 Requires Python 3.11+ and Git on PATH. No additional Python packages are needed at runtime.
 
-[Quick start](#60-second-quick-start) · [GitHub Actions](#github-actions)
+[Quick start](#60-second-quick-start) · [GitHub Actions](#github-actions) · [pre-commit](#pre-commit)
 
 ## 60-second quick start
 
@@ -123,6 +123,41 @@ jobs:
 ```
 
 Checkout populates the target repository's Git index; installing RepoPort does not change which repository is checked. The final step succeeds on exit `0`, fails on portability findings (`1`), and also fails on usage or execution errors (`2`). Ubuntu can check filenames that would prevent a Windows checkout. This scans only the checked-out index, so untracked build outputs are excluded and submodule contents need separate checks.
+
+## pre-commit
+
+Add this entry to the `repos` list in `.pre-commit-config.yaml`. If the file already has a `repo: local` entry, add the new hook to its `hooks` list and keep the existing hooks.
+
+```yaml
+repos:
+  - repo: local
+    hooks:
+      - id: git-repoport
+        name: RepoPort filename portability
+        entry: git-repoport check
+        language: python
+        additional_dependencies: [git-repoport==0.2.0]
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+        minimum_pre_commit_version: '3.2.0'
+```
+
+Install pre-commit, register the Git hook, and run an initial scan.
+
+```sh
+python -m pip install pre-commit
+pre-commit install
+pre-commit run git-repoport --all-files
+```
+
+The hook needs Git on `PATH` and a hook environment using Python 3.11 or newer. The `pre-commit` stage name requires pre-commit 3.2.0 or newer.
+
+RepoPort scans every path in Git's index, including unchanged paths. Existing portability findings can block a commit even when none of the affected paths changed. The hook passes no filenames and omits `PATH` to inherit Git's pending-commit context. `git-repoport check .` rejects repository and index overrides that Git can supply during a commit. Use an absolute path for an intentional `GIT_INDEX_FILE` override.
+
+RepoPort reads the index without changing files or staged entries. Git and pre-commit can refresh index metadata or temporarily stash and restore unstaged changes.
+
+For a repository-hosted hook, pin a full commit SHA that contains `.pre-commit-hooks.yaml`. The `v0.2.0` tag predates the manifest, so use the PyPI-based example for that version.
 
 ## How it works
 

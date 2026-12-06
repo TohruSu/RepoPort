@@ -1,0 +1,8 @@
+- id: git-repoport
+  name: RepoPort filename portability
+  entry: git-repoport check
+  language: python
+  pass_filenames: false
+  always_run: true
+  stages: [pre-commit]
+  minimum_pre_commit_version: '3.2.0'
