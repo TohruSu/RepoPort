@@ -34,7 +34,7 @@ class GitErrorTests(unittest.TestCase):
                 "repoport.git._git", side_effect=[b"true\n", data],
             ):
                 with self.assertRaisesRegex(GitError, message):
-                    tracked_paths(".")
+                    tracked_paths()
 
     def test_invalid_arguments_return_two(self):
         for arguments in ([], ["fix"], ["check", "--unknown"]):
@@ -88,6 +88,55 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(b"3 tracked path(s), 0 finding(s)", result.stdout)
         self.assertEqual(result.stderr, b"")
+
+    def test_explicit_paths_and_omitted_path_scan_the_same_index(self):
+        self.add_index_paths("NUL.txt", "nested/clean.txt")
+        nested = self.repo / "nested"
+        nested.mkdir()
+        implicit = self.cli("check", cwd=self.repo)
+        self.assertEqual(implicit.returncode, 1, implicit.stderr)
+        self.assertIn(b"[windows-reserved-name] 'NUL.txt'", implicit.stdout)
+        self.assertIn(b"2 tracked path(s), 1 finding(s)", implicit.stdout)
+        self.assertEqual(implicit.stderr, b"")
+        for target in (self.repo, ".", nested):
+            with self.subTest(target=target):
+                explicit = self.cli("check", str(target), cwd=self.repo)
+                self.assertEqual((explicit.returncode, explicit.stdout, explicit.stderr),
+                                 (1, implicit.stdout, b""))
+
+    def test_explicit_path_rejects_repository_selection_overrides(self):
+        self.add_index_paths("NUL.txt")
+        other = self.root / "empty repository"
+        self.git("init", "--quiet", str(other))
+        for variable, value in (
+            ("GIT_DIR", other / ".git"),
+            ("GIT_WORK_TREE", other),
+            ("GIT_INDEX_FILE", self.root / "missing.index"),
+            ("GIT_COMMON_DIR", other / ".git"),
+        ):
+            with self.subTest(variable=variable), patch.dict(self.environment, {variable: str(value)}):
+                result = self.cli("check", str(self.repo))
+                self.assertEqual((result.returncode, result.stdout), (2, b""))
+                self.assertIn(f"Explicit PATH conflicts with {variable}.".encode(), result.stderr)
+                self.assertIn(b"Unset the listed variables", result.stderr)
+
+    def test_omitted_path_uses_the_inherited_alternate_index(self):
+        self.add_index_paths("NUL.txt")
+        with patch.dict(self.environment, GIT_INDEX_FILE=str(self.root / "alternate.index")):
+            self.add_index_paths("AUX.txt")
+            implicit = self.cli("check", cwd=self.repo)
+            explicit = self.cli("check", ".", cwd=self.repo)
+        self.assertEqual((implicit.returncode, implicit.stderr), (1, b""))
+        self.assertIn(b"[windows-reserved-name] 'AUX.txt'", implicit.stdout)
+        self.assertIn(b"1 tracked path(s), 1 finding(s)", implicit.stdout)
+        self.assertNotIn(b"NUL.txt", implicit.stdout)
+        self.assertEqual((explicit.returncode, explicit.stdout), (2, b""))
+        self.assertIn(b"Explicit PATH conflicts with GIT_INDEX_FILE.", explicit.stderr)
+
+    def test_empty_explicit_path_is_an_error(self):
+        result = self.cli("check", "", cwd=self.repo)
+        self.assertEqual((result.returncode, result.stdout), (2, b""))
+        self.assertIn(b"PATH cannot be empty. Omit PATH", result.stderr)
 
     def test_all_findings_from_real_index_with_safe_deterministic_output(self):
         self.add_index_paths(

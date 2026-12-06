@@ -30,7 +30,11 @@ repoport: 3 tracked path(s), 0 finding(s).
 
 You can also use `repoport check`, or check another working tree with `python -m repoport check "/path/to/repository"`. If you have already cloned RepoPort for development, install it from that checkout with `python -m pip install .`.
 
-The optional path may point to the repository root or a subdirectory within a Git working tree. RepoPort checks the entire repository either way.
+**Development version only:** The repository-selection behavior described below applies to the current source checkout, not to the pinned v0.1.0 release.
+
+`repoport check` uses the current Git context, including an alternate index selected by `GIT_INDEX_FILE`. `repoport check PATH` checks the entire index for the specified working tree. `PATH` may be `.`, a repository root, or a subdirectory.
+
+An explicit `PATH` must be non-empty. RepoPort exits with code `2` if `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, or `GIT_COMMON_DIR` is set when you supply `PATH`, because these variables can change the Git context. Unset the listed variables to check the specified working tree, or omit `PATH` to use the inherited Git context.
 
 ### Example: Linux to Windows and macOS
 

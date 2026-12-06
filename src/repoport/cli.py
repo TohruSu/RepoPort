@@ -17,8 +17,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     check = commands.add_parser("check", help="check a Git working tree's index")
     check.add_argument(
-        "path", nargs="?", default=".", metavar="PATH",
-        help="directory inside the repository (default: current directory)",
+        "path", nargs="?", metavar="PATH",
+        help="directory inside the repository (omit to use the current Git context)",
     )
     args = parser.parse_args(argv)
     try:
