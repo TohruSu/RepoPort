@@ -1,5 +1,7 @@
 # RepoPort
 
+[![PyPI version](https://img.shields.io/pypi/v/git-repoport.svg)](https://pypi.org/project/git-repoport/)
+
 **Git Filename Portability**
 
 **Filenames that work on Linux can cause checkout problems on Windows or macOS.**
@@ -14,31 +16,19 @@ Requires Python 3.11+ and Git on PATH. No additional Python packages are needed 
 
 ## 60-second quick start
 
-Inside the Git working tree you want to check, create a virtual environment with `python -m venv .venv`. Activate it with `source .venv/bin/activate` on Linux/macOS or `.\.venv\Scripts\Activate.ps1` in Windows PowerShell. You can also use an existing activated environment.
+From the Git working tree you want to check, create a virtual environment with `python -m venv .venv` or use an existing one. Activate it with `source .venv/bin/activate` on Linux/macOS or `.\.venv\Scripts\Activate.ps1` in Windows PowerShell.
 
-### Current source checkout
-
-From a clone of RepoPort, install the development package into the active environment:
+Install from PyPI and check the current working tree.
 
 ```sh
-python -m pip install .
+python -m pip install git-repoport
 git-repoport --version
-```
-
-From the Git working tree you want to check, use either invocation:
-
-```sh
 git-repoport check .
-python -m git_repoport check .
 ```
 
-The version command prints `git-repoport 0.2.0`. A clean check exits with `0` and prints a summary like this (the tracked-path count depends on your repository):
+You can also run `python -m git_repoport check .`. For v0.2.0, the version command prints `git-repoport 0.2.0`. A clean check exits with `0` and prints a summary with the repository's tracked-path count.
 
-```text
-git-repoport: 3 tracked path(s), 0 finding(s).
-```
-
-#### Repository selection
+### Repository selection
 
 `git-repoport check` uses the current Git context, including an alternate index selected by `GIT_INDEX_FILE`. `git-repoport check PATH` checks the entire index for the specified working tree. `PATH` may be `.`, a repository root, or a subdirectory.
 
@@ -60,7 +50,7 @@ Do not install the legacy release using `pip install repoport`: that PyPI name b
 
 ### Migrating to v0.2.0
 
-The pinned v0.1.0 release uses `repoport` for its distribution, import, and command. The v0.2.0 source checkout installs the `git-repoport` distribution, with the `git-repoport` command and the `git_repoport` Python import. Update scripts and CI to use `git-repoport check` or `python -m git_repoport check`, and update Python imports to `git_repoport`.
+The pinned v0.1.0 release uses `repoport` for its distribution, import, and command. The v0.2.0 release on PyPI uses `git-repoport` for the distribution and command, and `git_repoport` for the Python import. Update scripts and CI to use `git-repoport check` or `python -m git_repoport check`, and update Python imports to `git_repoport`.
 
 When your workflow intentionally supplies an alternate Git index, omit `PATH` to keep that context. For an explicit target, including `.`, follow the [repository-selection rules](#repository-selection) above.
 
@@ -74,7 +64,7 @@ assets/logo.svg
 docs/NUL.txt
 ```
 
-The two logos have different names on Linux but collide on typical case-insensitive Windows and macOS filesystems. Windows also reserves `NUL`, including with a `.txt` extension. With the development package installed, run `git-repoport check .` before merging or sharing the repository:
+The two logos have different names on Linux but collide on typical case-insensitive Windows and macOS filesystems. Windows also reserves `NUL`, including with a `.txt` extension. With RepoPort installed, run `git-repoport check .` before merging or sharing the repository:
 
 ```text
 [case-collision] 'assets/Logo.svg', 'assets/logo.svg': These paths collide after NFC normalization and Unicode case folding; choose names that remain distinct without case sensitivity.
@@ -82,9 +72,17 @@ The two logos have different names on Linux but collide on typical case-insensit
 git-repoport: 3 tracked path(s), 2 finding(s).
 ```
 
-This check exits with `1`. On Linux, rename `assets/logo.svg` to a distinct name such as `assets/logo-small.svg` and `docs/NUL.txt` to `docs/null-device.txt`, update references, and stage the renames. Rerun the check; these three paths now produce the clean summary above. Commit the corrected names so collaborators can check out the corrected tree. RepoPort only reports issues; it does not rename files or update references.
+This check exits with `1`. On Linux, rename `assets/logo.svg` to a distinct name such as `assets/logo-small.svg` and `docs/NUL.txt` to `docs/null-device.txt`, update references, and stage the renames. Rerun the check; these three paths should now produce zero findings. Commit the corrected names so collaborators can check out the corrected tree. RepoPort only reports issues; it does not rename files or update references.
 
 New files must be staged with `git add` to be checked. An unstaged rename does not update the names RepoPort sees in the index.
+
+## Development installation
+
+To work on RepoPort itself, run this command from a source checkout in an activated virtual environment.
+
+```sh
+python -m pip install .
+```
 
 ## What it checks
 
@@ -100,9 +98,7 @@ Findings identify the affected repository-relative path, the issue code, and a s
 
 ## GitHub Actions
 
-In CI for the development checkout, install with `python -m pip install .` and run `git-repoport check .`.
-
-For a separate repository, this example uses the pinned v0.1.0 release and its `repoport` module. Add it as `.github/workflows/filename-portability.yml`:
+This example installs the pinned PyPI release in another repository's CI. Save it as `.github/workflows/filename-portability.yml`.
 
 ```yaml
 name: Filename portability
@@ -120,10 +116,10 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-      - name: Install RepoPort v0.1.0
-        run: python -m pip install "git+https://github.com/TohruSu/RepoPort.git@f6e7d0cc72f284d65a889a005a991f84c8684c38"
+      - name: Install RepoPort v0.2.0
+        run: python -m pip install git-repoport==0.2.0
       - name: Check Git-index tracked paths
-        run: python -m repoport check .
+        run: git-repoport check .
 ```
 
 Checkout populates the target repository's Git index; installing RepoPort does not change which repository is checked. The final step succeeds on exit `0`, fails on portability findings (`1`), and also fails on usage or execution errors (`2`). Ubuntu can check filenames that would prevent a Windows checkout. This scans only the checked-out index, so untracked build outputs are excluded and submodule contents need separate checks.
