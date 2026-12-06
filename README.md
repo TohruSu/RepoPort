@@ -32,11 +32,13 @@ git-repoport check .
 python -m git_repoport check .
 ```
 
-The version command prints `git-repoport 0.1.0`. A clean check exits with `0` and prints a summary like this (the tracked-path count depends on your repository):
+The version command prints `git-repoport 0.2.0`. A clean check exits with `0` and prints a summary like this (the tracked-path count depends on your repository):
 
 ```text
 git-repoport: 3 tracked path(s), 0 finding(s).
 ```
+
+#### Repository selection
 
 `git-repoport check` uses the current Git context, including an alternate index selected by `GIT_INDEX_FILE`. `git-repoport check PATH` checks the entire index for the specified working tree. `PATH` may be `.`, a repository root, or a subdirectory.
 
@@ -55,6 +57,12 @@ python -m repoport check .
 This pinned release uses `repoport` as its console command and Python module name. The version command prints `repoport 0.1.0`.
 
 Do not install the legacy release using `pip install repoport`: that PyPI name belongs to an unrelated project. Use the pinned GitHub installation above in a separate virtual environment.
+
+### Migrating to v0.2.0
+
+The pinned v0.1.0 release uses `repoport` for its distribution, import, and command. The v0.2.0 source checkout installs the `git-repoport` distribution, with the `git-repoport` command and the `git_repoport` Python import. Update scripts and CI to use `git-repoport check` or `python -m git_repoport check`, and update Python imports to `git_repoport`.
+
+When your workflow intentionally supplies an alternate Git index, omit `PATH` to keep that context. For an explicit target, including `.`, follow the [repository-selection rules](#repository-selection) above.
 
 ### Example: Linux to Windows and macOS
 
@@ -160,4 +168,4 @@ GitHub Actions runs the tests on Ubuntu and Windows with Python 3.11 and 3.14. T
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/TohruSu/RepoPort/blob/main/LICENSE)
